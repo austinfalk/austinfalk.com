@@ -29,14 +29,15 @@ missing, ask; don't recreate it from memory.
 | `bun run test:redirects [url]`                  | Check redirects, status codes and headers; starts `wrangler dev` on `dist/` when no URL is given    |
 | `bun run check:public`                          | Fail on photo metadata, account/zone IDs or unpublished emails in tracked files                     |
 | `bun run check:install`                         | Fail if the release-age gate or the single markdown processor copy drifts                           |
+| `bun run check:conventions`                     | Fail on copy, class-list, markup or `_redirects` order that breaks the conventions                  |
+| `bun run check:dist`                            | Check the built pages, footer, structured data and agent copies against the site data               |
+| `bun run verify`                                | Run every check above in CI order                                                                   |
 | `bun run shot <url> <out.png> [w] [h] [--full]` | Screenshot a page in headless Chromium                                                              |
 | `bun run og`                                    | Re-render the link-preview card (after `bun run build`) when the photo, name or title changes       |
 | `bun run deploy`                                | Manual build and deploy, for emergencies only (**ask Austin first**)                                |
 
-Before calling a change done: `bun run check:install`,
-`bun run format:check`, `bun run check`, `bun run build`, `bun run check:public`
-if you added images or files with contact details, and `bun run test:redirects` if you touched routes,
-redirects, headers or config. CI runs all of them, plus `bun audit`.
+Before calling a change done: `bun run verify` (every check CI runs except
+`bun audit`).
 For visual changes, screenshot desktop (1440×900) and mobile (390×844).
 
 ## Layout of the code
