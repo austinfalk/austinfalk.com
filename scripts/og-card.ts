@@ -7,13 +7,15 @@
  *   bun run build && bun run og
  *
  * Needs a build first: it embeds the self-hosted Outfit font from dist/.
- * Re-run when the photo, the name or the roles change.
+ * Re-run when the photo, the name or the roles change; check:dist fails until
+ * you do (it compares og-inputs.ts's hash with the stamp written here).
  */
 
 import { readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { site } from '../src/data/site';
+import { ogCard, ogInputsHash, ogStamp } from './og-inputs';
 
 const fontDir = 'dist/_astro/fonts';
 const font = readdirSync(fontDir).find((f) => f.endsWith('.woff2'));
@@ -53,9 +55,9 @@ p { margin-top: 30px; color: #ece5d5; font-size: 34px; letter-spacing: -0.01em; 
 const page = join(tmpdir(), 'austinfalk-og-card.html');
 await Bun.write(page, html);
 
-const out = 'src/assets/austin-falk-og.png';
-const shot = Bun.spawn(['bun', 'scripts/screenshot.ts', `file://${page}`, out, '1200', '630'], {
+const shot = Bun.spawn(['bun', 'scripts/screenshot.ts', `file://${page}`, ogCard, '1200', '630'], {
   stdout: 'inherit',
   stderr: 'inherit',
 });
 if ((await shot.exited) !== 0) throw new Error('Screenshot failed.');
+await Bun.write(ogStamp, `${ogInputsHash()}\n`);

@@ -11,12 +11,16 @@
  * - home: one <h2> per pursuit, in `order`, deep-linkable at /#<file name>
  * - agent copies: llms.txt and index.md list every profile; robots.txt and
  *   the sitemap name the real pages
+ * - redirects: every destination (and its #anchor) exists
+ * - link-preview card: rendered from the current photo, name and title
+ * - security.txt: Expires at least 30 days away
  *
  *   bun run build && bun run check:dist
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { person, site, socials } from '../src/data/site';
+import { ogInputsHash, ogStamp } from './og-inputs';
 
 const dist = 'dist';
 const problems: string[] = [];
@@ -240,6 +244,33 @@ if (!robots.includes(`Sitemap: ${site.url}/sitemap-index.xml`))
 const locs = [...read('sitemap-0.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
 const wantLocs = [`${site.url}/`, `${site.url}/about`];
 if (locs.join() !== wantLocs.join()) fail('sitemap-0.xml', `lists [${locs}], want [${wantLocs}]`);
+
+// Redirects: a renamed heading or page must not strand an old URL.
+for (const line of read('_redirects').split('\n')) {
+  const [from, to] = line.trim().split(/\s+/);
+  if (!from || from.startsWith('#') || !to || to.includes(':')) continue;
+  const url = new URL(to, site.url);
+  const target = fileFor(url.pathname);
+  if (!target && !existsSync(`${dist}${url.pathname}`))
+    fail('_redirects', `${from} -> ${to}: ${url.pathname} doesn't exist`);
+  const id = decodeURIComponent(url.hash.slice(1));
+  if (id && target && !pages.get(target)!.ids.has(id))
+    fail('_redirects', `${from} -> ${to}: ${target} has no #${id} (renamed heading?)`);
+}
+
+// Link-preview card: re-render with `bun run og` when its inputs change.
+const stamp = existsSync(ogStamp) ? readFileSync(ogStamp, 'utf8').trim() : '';
+if (stamp !== ogInputsHash())
+  fail(ogStamp, 'the photo, name or title changed since the card was rendered; run `bun run og`');
+
+// security.txt (RFC 9116): renew before it lapses, not after.
+const expires = read('.well-known/security.txt').match(/^Expires: (.+)$/m)?.[1];
+const daysLeft = expires ? (new Date(expires).getTime() - Date.now()) / 86_400_000 : NaN;
+if (!(daysLeft >= 30))
+  fail(
+    'security.txt',
+    `Expires ${expires ?? '(missing)'} is under 30 days away; renew it in public/.well-known/security.txt`,
+  );
 
 for (const problem of problems) console.log(`FAIL ${problem}`);
 console.log(

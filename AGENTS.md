@@ -12,7 +12,8 @@ with `bun run shot`.
 - **Copy belongs to Austin** (`src/content/`, strings in `src/data/site.ts`).
   Fix plain typos only. Flag, don't change, facts that contradict IMDb or his
   profiles.
-- **Ask Austin first** before: visible design changes (propose them);
+- **Ask Austin first** before: visible design changes (read
+  [DESIGN.md](DESIGN.md), then propose them);
   changing URLs, page titles or redirects (needs the search baseline in
   `docs/private/`); deploying, pushing to or merging into `main`; any
   Cloudflare dashboard, API or DNS change; bumping Bun (production reads the

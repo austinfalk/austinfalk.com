@@ -57,3 +57,5 @@ jobs:
       - run: bun run check:dist
       # Starts wrangler dev on dist/ and checks redirects, status codes and headers.
       - run: bun run test:redirects
+      # Focus rings, deep links and phone layout in headless Chrome (on the runner).
+      - run: bun run check:browser
