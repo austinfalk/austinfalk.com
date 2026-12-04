@@ -13,6 +13,7 @@ bun run dev             # http://localhost:4321
 bun run preview         # production-like: build + wrangler dev (redirects, headers)
 bun run check           # type-check
 bun run test:redirects  # redirects, status codes and headers
+bun run verify          # every check CI runs (except bun audit)
 ```
 
 Deploys are automatic: Cloudflare Workers Builds deploys `main`, and every
@@ -23,8 +24,8 @@ pull request gets its own Preview URL.
 - **Copy:** `src/content/` (Markdown) and `src/data/site.ts`
 - **Design rules:** [DESIGN.md](DESIGN.md)
 - **Decisions:** [docs/SPEC.md](docs/SPEC.md)
-- **Working with coding agents:** [AGENTS.md](AGENTS.md) (commands,
-  conventions, what to ask before doing)
+- **Working with coding agents:** [AGENTS.md](AGENTS.md) (what the checks
+  can't catch, and what to ask before doing)
 
 ## License
 

@@ -48,10 +48,17 @@ const server = Bun.spawn(
 );
 const cdpPort = await freePort();
 const profile = mkdtempSync(join(tmpdir(), 'check-browser-'));
-const browser = Bun.spawn([browserPath, ...headlessFlags(cdpPort, profile), 'about:blank'], {
-  stdout: 'ignore',
-  stderr: 'ignore',
-});
+// Desktop is a mouse even on runners that report no hover; the phone pass
+// switches to touch emulation.
+const desktopInput =
+  '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+const browser = Bun.spawn(
+  [browserPath, ...headlessFlags(cdpPort, profile), desktopInput, 'about:blank'],
+  {
+    stdout: 'ignore',
+    stderr: 'ignore',
+  },
+);
 const cleanup = () => {
   server.kill();
   browser.kill();
@@ -111,12 +118,17 @@ async function viewport(phone: boolean) {
     'Emulation.setTouchEmulationEnabled',
     phone ? { enabled: true, maxTouchPoints: 5 } : { enabled: false },
   );
-  await send('Emulation.setEmulatedMedia', {
-    features: [
-      { name: 'hover', value: phone ? 'none' : 'hover' },
-      { name: 'pointer', value: phone ? 'coarse' : 'fine' },
-    ],
-  });
+}
+
+/** Fails loudly when the viewport isn't the input type the checks assume. */
+async function assertHover(path: string, phone: boolean) {
+  const hover = await evaluate<boolean>(`matchMedia('(hover: hover)').matches`);
+  if (hover === phone) {
+    console.log(
+      `FAIL ${path}: hover is ${hover} at ${phone ? 'phone' : 'desktop'} width; the checks assume ${!phone}`,
+    );
+    process.exit(1);
+  }
 }
 
 async function goto(path: string) {
@@ -165,6 +177,7 @@ const isAccent = (color: string, accent: number[]) => {
 for (const path of ['/', '/about']) {
   await viewport(false);
   await goto(path);
+  await assertHover(path, false);
   const accent = await evaluate<number[]>(accentOf);
   const visibleLinks = await evaluate<string[]>(`[...document.querySelectorAll('a[href]')]
     .filter((a) => a.getClientRects().length && getComputedStyle(a).visibility !== 'hidden')
@@ -181,7 +194,10 @@ for (const path of ['/', '/about']) {
     } | null>(`(async () => {
       const el = document.activeElement;
       if (!el || el === document.body || !el.matches('a[href]')) return null;
-      await Promise.all(el.getAnimations().map((a) => a.finished));
+      await Promise.race([
+        Promise.all(el.getAnimations().map((a) => a.finished)),
+        new Promise((r) => setTimeout(r, 1000)),
+      ]);
       const s = getComputedStyle(el);
       return {
         href: el.getAttribute('href'),
@@ -228,6 +244,7 @@ else {
 await viewport(true);
 for (const path of ['/', '/about']) {
   await goto(path);
+  await assertHover(path, true);
   const layout = await evaluate<{ overflow: number; shownAnchors: number }>(`({
     // Against the device width: mobile emulation widens innerWidth to fit overflow.
     overflow: document.documentElement.scrollWidth - 390,

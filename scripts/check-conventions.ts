@@ -25,6 +25,10 @@ const tracked = Bun.spawnSync([
   .stdout.toString()
   .split('\0')
   .filter(Boolean);
+if (!tracked.length) {
+  console.log('FAIL git listed no files; run this inside the repository');
+  process.exit(1);
+}
 const problems: string[] = [];
 const fail = (where: string, why: string) => problems.push(`${where}: ${why}`);
 
