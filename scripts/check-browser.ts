@@ -14,10 +14,10 @@
  */
 
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { browserPath, headlessFlags } from './browser-path';
+import { freePort } from './free-port';
 
 if (!browserPath) {
   const msg = 'no Chromium found; set CHROME_PATH to a Chromium-based browser';
@@ -28,14 +28,6 @@ if (!existsSync('dist/index.html')) {
   console.log('FAIL dist/ has no build; run `bun run build` first');
   process.exit(1);
 }
-
-const freePort = () =>
-  new Promise<number>((resolve) => {
-    const srv = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = srv.address() as { port: number };
-      srv.close(() => resolve(port));
-    });
-  });
 
 const problems: string[] = [];
 const fail = (where: string, why: string) => problems.push(`${where}: ${why}`);

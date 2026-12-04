@@ -9,6 +9,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { freePort } from './free-port';
 
 type Case = { path: string; status: number; location?: string };
 
@@ -88,7 +89,7 @@ let base = process.argv[2];
 let server: ReturnType<typeof Bun.spawn> | undefined;
 
 if (!base) {
-  const port = 8800 + Math.floor(Math.random() * 100);
+  const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   server = Bun.spawn(
     ['./node_modules/.bin/wrangler', 'dev', '--port', String(port), '--ip', '127.0.0.1'],
