@@ -16,6 +16,10 @@ const files = Bun.spawnSync(['git', 'ls-files', '-z'])
   .stdout.toString()
   .split('\0')
   .filter(Boolean);
+if (!files.length) {
+  console.log('FAIL git listed no tracked files; run this inside the repository');
+  process.exit(1);
+}
 const problems: string[] = [];
 
 /** Metadata blocks in a JPEG: APP1 segments holding EXIF or XMP. */

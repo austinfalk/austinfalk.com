@@ -50,8 +50,12 @@ jobs:
       # miss transitive packages.
       - run: bun audit
       - run: bun run check:public
+      - run: bun run check:conventions
       - run: bun run format:check
       - run: bun run check
       - run: bun run build
+      - run: bun run check:dist
       # Starts wrangler dev on dist/ and checks redirects, status codes and headers.
       - run: bun run test:redirects
+      # Focus rings, deep links and phone layout in headless Chrome (on the runner).
+      - run: bun run check:browser

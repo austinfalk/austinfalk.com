@@ -9,6 +9,7 @@
  */
 
 import { rmSync } from 'node:fs';
+import { browserPath, headlessFlags } from './browser-path';
 
 const args = process.argv.slice(2);
 const full = args.includes('--full');
@@ -18,20 +19,17 @@ if (!url || !out) {
   process.exit(1);
 }
 
+if (!browserPath) {
+  console.error('No Chromium found; set CHROME_PATH to a Chromium-based browser.');
+  process.exit(1);
+}
+
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = `/tmp/screenshot-${port}`;
-const browser = Bun.spawn(
-  [
-    'chromium',
-    '--headless=new',
-    '--disable-gpu',
-    '--hide-scrollbars',
-    `--remote-debugging-port=${port}`,
-    `--user-data-dir=${profile}`,
-    'about:blank',
-  ],
-  { stdout: 'ignore', stderr: 'ignore' },
-);
+const browser = Bun.spawn([browserPath, ...headlessFlags(port, profile), 'about:blank'], {
+  stdout: 'ignore',
+  stderr: 'ignore',
+});
 process.on('exit', () => {
   browser.kill();
   rmSync(profile, { recursive: true, force: true });
@@ -50,7 +48,7 @@ for (let i = 0; i < 50 && !wsUrl; i++) {
 }
 
 if (!wsUrl) {
-  console.error('Chromium did not start; is `chromium` installed and on PATH?');
+  console.error(`${browserPath} did not start.`);
   process.exit(1);
 }
 
