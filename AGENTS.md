@@ -25,5 +25,5 @@ with `bun run shot`.
   Console data. Private notes go in `docs/private/` (gitignored, local only).
   If it or `.env` is missing, don't recreate it.
 - **Git:** work on `build/<topic>`, push with `git push -u origin build/<topic>`,
-  ship by PR (Workers Builds deploys `main`). Commits are signed. If signing
-  fails, ask instead of disabling it.
+  ship by PR (Workers Builds deploys `main`). Branch commits are unsigned on
+  purpose; GitHub signs the squash merge. Don't change git config.
