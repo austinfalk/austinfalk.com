@@ -4,8 +4,9 @@ Personal site for Austin Falk: a home page and a biography (`/about`). Dark,
 cinematic, fast, and built to be the authoritative source about Austin for
 search engines, agents and LLMs.
 
-Astro + shadcn/ui (rendered at build time, no client JavaScript) + Tailwind
-CSS v4, deployed as static assets on Cloudflare Workers. Bun for everything.
+Astro renders shadcn/ui and Tailwind CSS v4 to static HTML and CSS at build
+time. The pages work without JavaScript. Cloudflare Workers serves the static
+assets and can add the Web Analytics script when delivering a page.
 
 ```sh
 bun install

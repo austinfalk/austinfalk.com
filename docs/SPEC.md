@@ -10,7 +10,7 @@ baseline. Anyone can land here (casting, fans, business contacts, someone who
 just Googled the name) and leave with a clear, credible picture. Social
 profiles carry the ongoing content; the site does not try to compete with them.
 
-Replaces the WordPress site currently live at austinfalk.com.
+The static site replaced the WordPress site at austinfalk.com.
 
 ## Identity
 
@@ -40,8 +40,8 @@ Home page sections:
 - Name and the profile photo
 - Short introduction
 - The four pursuits, each with a short Markdown blurb
-- Acting: no credits list on the site; notable titles can be mentioned in the
-  copy. IMDb is linked with the other profiles.
+- The home page mentions selected titles. The biography lists the credits.
+  IMDb is linked with the other profiles.
 - Social links
 
 Biography (`/about`):
@@ -50,8 +50,7 @@ Biography (`/about`):
   with networks and years, unions, training, current work in
   each pursuit.
 - Same design system as the home page
-- Title "About Austin Falk" (or similar). No "Wikipedia" or other keyword
-  stuffing.
+- The page title is "Austin Falk | Biography" and the heading is "About Austin Falk".
 
 Not on the site:
 
@@ -63,7 +62,8 @@ Not on the site:
 
 ## Contact
 
-Social links only: Instagram, X, LinkedIn, TikTok, GitHub, Facebook, IMDb.
+Social profiles are the primary way to reach Austin. The business email stays
+in the footer below the profile links.
 
 | Platform  | URL                                    |
 | --------- | -------------------------------------- |
@@ -80,8 +80,7 @@ Social links only: Instagram, X, LinkedIn, TikTok, GitHub, Facebook, IMDb.
 - Voice for the site pages (home, biography): third-person bio style with
   some restraint and mood. Few words. Blog posts (Phase 5) are Austin's own
   writing and can be first person.
-- Austin writes the copy. Claude may draft headlines; everything else is a
-  placeholder in Markdown (`src/content/`) until Austin replaces it.
+- Austin maintains the copy in `src/content/` and `src/data/site.ts`.
 - No em dashes in copy. No keyword stuffing ("Austin Falk Wikipedia" style
   titles from the WordPress site are gone).
 
@@ -105,14 +104,17 @@ Visual rules (palette, type scale, layout, do's and don'ts) live in
 ## SEO
 
 - Accurate titles and descriptions written for people.
-- Person JSON-LD with `sameAs` for every social profile, IMDb, Wikidata
-  (`Q20760336`), TMDB and the Czech Wikipedia article; `jobTitle`,
-  `knowsAbout`, union memberships, profile handles (`alternateName`) and
-  approximate follower counts per platform. No birth date, nationality or
-  location, on purpose.
-- The biography is a `ProfilePage` whose selected credits are also
-  `TVSeries`/`Movie` nodes with IMDb and TMDB links and Austin's role; the
-  build fails if they drift from the copy.
+- Both pages identify the same `Person`. The `sameAs` links cover the social
+  profiles, IMDb, Wikidata (`Q20760336`), TMDB and the Czech Wikipedia article.
+  The profile includes occupations, topics, union memberships and handles.
+  It omits birth date, nationality and location. External follower counts stay
+  out of `interactionStatistic` under
+  [Google's profile guidelines](https://developers.google.com/search/docs/appearance/structured-data/profile-page).
+- The biography is a `ProfilePage` with Austin as its main entity. Credits use
+  `TVSeries` for shows and `CreativeWork` for films, with links to IMDb and TMDB.
+  When adding a credit, update the list in `src/content/about.md` and the
+  matching entry in `src/data/site.ts` in the same order. The build compares
+  titles, years and character names. No test changes are needed.
 - The portrait is an `ImageObject` (caption, copyright) used by both pages;
   image files are named `austin-falk.*`.
 - `WebSite` name "Austin Falk", `alternateName` "austinfalk.com" (Google's
@@ -130,7 +132,7 @@ Visual rules (palette, type scale, layout, do's and don'ts) live in
 - **Redirects:**
   - Page-level redirects live in `public/_redirects` (versioned, deployed
     with the site, testable locally with `wrangler dev`): `/about/` →
-    `/about`, `/portfolio(/)` → `/about` (the bio holds the credits),
+    `/about`, `/portfolio(/)` → `/about#movies-and-tv-shows`,
     `/contact(/)` → `/`, `/sitemap.xml` → `/sitemap-index.xml`, legacy
     WordPress endpoints, then a general rule stripping any trailing slash.
     All 301.

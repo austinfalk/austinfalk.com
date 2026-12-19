@@ -65,15 +65,6 @@ export function structuredData(opts: {
         memberOf: person.memberOf.map((org) => ({ '@type': 'Organization', ...org })),
         email: site.email,
         sameAs: [...socials.map((s) => s.href), ...person.records],
-        // Followers per platform, each tied to the profile it counts.
-        interactionStatistic: socials
-          .filter((s) => s.followers)
-          .map((s) => ({
-            '@type': 'InteractionCounter',
-            interactionType: { '@type': 'FollowAction' },
-            userInteractionCount: s.followers,
-            interactionService: { '@type': 'WebSite', name: s.label, url: s.href },
-          })),
       },
       {
         '@type': 'ImageObject',

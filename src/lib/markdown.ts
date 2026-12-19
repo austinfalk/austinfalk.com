@@ -69,7 +69,7 @@ export async function llmsTxt() {
 /** Facts for llms.txt, built from the same data as the structured data. */
 function keyFacts() {
   const roles = credits.map((c) => {
-    const years = c.years.length > 1 ? `${c.years[0]}–${c.years[1]}` : `${c.years[0]}`;
+    const years = c.years.join('–');
     return `${c.title} (${[c.character, years].filter(Boolean).join(', ')})`;
   });
   return [

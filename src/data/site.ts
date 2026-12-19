@@ -29,20 +29,13 @@ export const socials: {
   key: SocialKey;
   label: string;
   href: string;
-  /** Approximate followers (Austin, 2026-10-12); update every few months. */
-  followers?: number;
 }[] = [
-  {
-    key: 'instagram',
-    label: 'Instagram',
-    href: 'https://instagram.com/austinfalk',
-    followers: 38000,
-  },
-  { key: 'tiktok', label: 'TikTok', href: 'https://www.tiktok.com/@theaustinfalk', followers: 415 },
-  { key: 'x', label: 'X', href: 'https://x.com/austinfalk', followers: 5400 },
+  { key: 'instagram', label: 'Instagram', href: 'https://instagram.com/austinfalk' },
+  { key: 'tiktok', label: 'TikTok', href: 'https://www.tiktok.com/@theaustinfalk' },
+  { key: 'x', label: 'X', href: 'https://x.com/austinfalk' },
   { key: 'github', label: 'GitHub', href: 'https://github.com/austinfalk' },
   { key: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/austinfalk' },
-  { key: 'facebook', label: 'Facebook', href: 'https://facebook.com/austinfalk', followers: 7800 },
+  { key: 'facebook', label: 'Facebook', href: 'https://facebook.com/austinfalk' },
   { key: 'imdb', label: 'IMDb', href: 'https://www.imdb.com/name/nm6113984/' },
 ];
 
@@ -83,7 +76,7 @@ export const person = {
  * Selected credits for structured data, in the same order as the list in
  * src/content/about.md. A credit names Austin's character only where the copy
  * does, so structured data never claims more than the page shows; the build
- * fails if titles or characters differ. Characters and IDs match IMDb and TMDB.
+ * fails if titles, years or characters differ.
  */
 export const credits: {
   title: string;
