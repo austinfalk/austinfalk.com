@@ -13,18 +13,23 @@ const bio = await getBio();
 const { Content: Bio } = await render(bio);
 const frontmatter = bio.data;
 
-const listed = [...(bio.body ?? '').matchAll(/^- _(.+?)_(?: \([^)]*\))?(?:, (.+))?$/gm)].map(
-  (m) => ({ title: m[1], character: m[2]?.trim() }),
-);
-const show = (list: { title: string; character?: string }[]) =>
-  list.map((c) => (c.character ? `${c.title} (${c.character})` : c.title)).join(', ');
-if (
-  listed.length !== credits.length ||
-  credits.some((c, i) => listed[i].title !== c.title || listed[i].character !== c.character)
-) {
-  throw new Error(
-    `Credits in about.md (${show(listed)}) don't match src/data/site.ts (${show(credits)}).`,
-  );
+// Only the credit list shares facts with JSON-LD and llms.txt.
+const listed = [...(bio.body ?? '').matchAll(/^- _(.+?)_ \(([^)]*)\)(?:, (.+))?$/gm)];
+if (listed.length !== credits.length) {
+  throw new Error(`Found ${listed.length} credits in about.md and ${credits.length} in site.ts.`);
+}
+for (const [i, credit] of credits.entries()) {
+  const [line, title, details, character] = listed[i];
+  const years = details.split(',').at(-1)?.trim().replace('-', '–');
+  if (
+    title !== credit.title ||
+    years !== credit.years.join('–') ||
+    character?.trim() !== credit.character
+  ) {
+    throw new Error(
+      `Check the title, years and character for "${line}" against site.ts (${credit.title}).`,
+    );
+  }
 }
 ---
 
