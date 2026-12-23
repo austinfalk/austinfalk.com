@@ -60,6 +60,7 @@
     "miniflare": {
       "ws": "^8.23.1"
     },
+    "css-select": "7.0.0",
     "css-what": "8.1.0"
   }
 }
