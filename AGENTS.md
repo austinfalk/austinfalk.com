@@ -24,6 +24,7 @@ with `bun run shot`.
   metadata. You must also keep out DNS or email setup and analytics or Search
   Console data. Private notes go in `docs/private/` (gitignored, local only).
   If it or `.env` is missing, don't recreate it.
+- Keep local secrets private. Do not read `.env`, `.env.*` or `.dev.vars`.
 - **Git:** work on `build/<topic>`, push with `git push -u origin build/<topic>`,
   ship by PR (Workers Builds deploys `main`). Branch commits are unsigned on
   purpose; GitHub signs the squash merge. Don't change git config.
