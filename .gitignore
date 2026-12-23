@@ -27,9 +27,9 @@ yarn-error.log*
 !.vscode/extensions.json
 .idea/
 
-# personal agent settings (shared settings live in .claude/settings.json)
+# Local agent settings
 CLAUDE.local.md
-.claude/settings.local.json
+.claude/
 
 # private working docs: launch plan, search baseline (local only, never committed)
 docs/private/
