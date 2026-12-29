@@ -13,10 +13,9 @@
  * skips locally and fails in CI.
  */
 
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { browserPath, headlessFlags } from './browser-path';
+import { existsSync } from 'node:fs';
+import { launchBrowser } from './browser';
+import { browserPath } from './browser-path';
 import { freePort } from './free-port';
 
 if (!browserPath) {
@@ -38,63 +37,24 @@ const server = Bun.spawn(
   ['./node_modules/.bin/wrangler', 'dev', '--port', String(sitePort), '--ip', '127.0.0.1'],
   { stdout: 'ignore', stderr: 'ignore' },
 );
-const cdpPort = await freePort();
-const profile = mkdtempSync(join(tmpdir(), 'check-browser-'));
+server.unref();
+process.once('exit', () => server.kill());
+const startup = AbortSignal.timeout(30_000);
+while (
+  !(await fetch(`${base}/`, { signal: startup })
+    .then((r) => r.ok)
+    .catch(() => false))
+) {
+  if (startup.aborted) throw new Error("FAIL wrangler dev didn't start");
+  await Bun.sleep(500);
+}
+
 // Desktop is a mouse even on runners that report no hover; the phone pass
 // switches to touch emulation.
 const desktopInput =
   '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
-const browser = Bun.spawn(
-  [browserPath, ...headlessFlags(cdpPort, profile), desktopInput, 'about:blank'],
-  {
-    stdout: 'ignore',
-    stderr: 'ignore',
-  },
-);
-const cleanup = () => {
-  server.kill();
-  browser.kill();
-  rmSync(profile, { recursive: true, force: true });
-};
-process.on('exit', cleanup);
-
-async function waitFor<T>(what: string, probe: () => Promise<T | undefined>, tries = 60) {
-  for (let i = 0; i < tries; i++) {
-    const value = await probe().catch(() => undefined);
-    if (value) return value;
-    await Bun.sleep(500);
-  }
-  console.log(`FAIL ${what} didn't start`);
-  process.exit(1);
-}
-
-await waitFor('wrangler dev', async () => (await fetch(`${base}/`)).ok || undefined);
-const wsUrl = await waitFor('the browser', async () => {
-  const targets = (await (await fetch(`http://127.0.0.1:${cdpPort}/json`)).json()) as {
-    type: string;
-    webSocketDebuggerUrl: string;
-  }[];
-  return targets.find((t) => t.type === 'page')?.webSocketDebuggerUrl;
-});
-
-// Minimal Chrome DevTools Protocol client.
-const ws = new WebSocket(wsUrl);
-await new Promise((resolve) => (ws.onopen = resolve));
-let nextId = 0;
-const pending = new Map<number, (msg: any) => void>();
-const listeners = new Set<(msg: any) => void>();
-ws.onmessage = (event) => {
-  const msg = JSON.parse(String(event.data));
-  if (msg.id) pending.get(msg.id)?.(msg);
-  else for (const listen of listeners) listen(msg);
-};
-const send = (method: string, params: object = {}) =>
-  new Promise<any>((resolve, reject) => {
-    pending.set(++nextId, (msg) =>
-      msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result),
-    );
-    ws.send(JSON.stringify({ id: nextId, method, params }));
-  });
+await using browser = launchBrowser(browserPath, desktopInput);
+const { send, navigate } = await browser.connect(30_000);
 const evaluate = async <T>(expression: string): Promise<T> =>
   (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result
     .value;
@@ -116,25 +76,14 @@ async function viewport(phone: boolean) {
 async function assertHover(path: string, phone: boolean) {
   const hover = await evaluate<boolean>(`matchMedia('(hover: hover)').matches`);
   if (hover === phone) {
-    console.log(
+    throw new Error(
       `FAIL ${path}: hover is ${hover} at ${phone ? 'phone' : 'desktop'} width; the checks assume ${!phone}`,
     );
-    process.exit(1);
   }
 }
 
 async function goto(path: string) {
-  const loaded = new Promise<void>((resolve) => {
-    const listen = (msg: any) => {
-      if (msg.method === 'Page.loadEventFired') {
-        listeners.delete(listen);
-        resolve();
-      }
-    };
-    listeners.add(listen);
-  });
-  await send('Page.navigate', { url: base + path });
-  await Promise.race([loaded, Bun.sleep(15_000)]);
+  await navigate(base + path);
   await evaluate('document.fonts.ready.then(() => true)');
 }
 
@@ -143,8 +92,6 @@ async function pressTab() {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
 }
-
-await send('Page.enable');
 
 // The accent as the browser resolves it, to compare focus rings against.
 const accentOf = `(() => {
@@ -248,12 +195,10 @@ for (const path of ['/', '/about']) {
     fail(`${path} at 390px`, `${layout.shownAnchors} hover-only # anchors shown on touch`);
 }
 
-ws.close();
 for (const problem of problems) console.log(`FAIL ${problem}`);
 console.log(
   problems.length
     ? `\n${problems.length} problem(s)`
     : `ok   browser: focus, deep links, phone layout (${browserPath.split('/').pop()})`,
 );
-cleanup();
-process.exit(problems.length ? 1 : 0);
+process.exitCode = problems.length ? 1 : 0;
