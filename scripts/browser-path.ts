@@ -17,12 +17,12 @@ export const browserPath = [
 ].find((p): p is string => !!p && existsSync(p));
 
 /** Flags for a throwaway headless instance. CI runners can't use Chrome's sandbox. */
-export const headlessFlags = (cdpPort: number, profile: string) => [
+export const headlessFlags = (profile: string) => [
   '--headless=new',
   '--disable-gpu',
   '--no-first-run',
   '--hide-scrollbars',
   ...(process.env.CI ? ['--no-sandbox'] : []),
-  `--remote-debugging-port=${cdpPort}`,
+  '--remote-debugging-port=0',
   `--user-data-dir=${profile}`,
 ];
