@@ -15,7 +15,7 @@ with `bun run shot`.
 - **Ask Austin first** before: visible design changes (read
   [DESIGN.md](DESIGN.md), then propose them);
   changing URLs, page titles or redirects (needs the search baseline in
-  `docs/private/`); deploying, pushing to or merging into `main`; any
+  `docs/private/`); deploying to production; any
   Cloudflare dashboard, API or DNS change; bumping Bun (production reads the
   Workers Builds `BUN_VERSION` variable, so Austin changes that first).
 - **Reading Cloudflare is fine**, with the `cf` CLI. Never touch the DNS
