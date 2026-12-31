@@ -1,20 +1,24 @@
 /// <reference types="bun" />
-/**
- * The Chromium-based browser that shot, og and check:browser drive:
- * $CHROME_PATH, else chromium or Google Chrome. Undefined if none is found.
- */
+function findBrowser() {
+  const configured = process.env.CHROME_PATH;
+  if (configured !== undefined) {
+    const path = Bun.which(configured);
+    if (!path) throw new Error('CHROME_PATH must point to an executable Chromium-based browser');
+    return path;
+  }
+  return (
+    Bun.which('chromium') ??
+    Bun.which('chromium-browser') ??
+    Bun.which('google-chrome') ??
+    Bun.which('google-chrome-stable') ??
+    Bun.which('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') ??
+    Bun.which('/Applications/Chromium.app/Contents/MacOS/Chromium') ??
+    Bun.which('/Applications/Brave Origin.app/Contents/MacOS/Brave Origin') ??
+    Bun.which('/Applications/Brave Browser.app/Contents/MacOS/Brave Browser')
+  );
+}
 
-import { existsSync } from 'node:fs';
-
-export const browserPath = [
-  process.env.CHROME_PATH,
-  Bun.which('chromium'),
-  Bun.which('chromium-browser'),
-  Bun.which('google-chrome'),
-  Bun.which('google-chrome-stable'),
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Chromium.app/Contents/MacOS/Chromium',
-].find((p): p is string => !!p && existsSync(p));
+export const browserPath = findBrowser();
 
 /** Flags for a throwaway headless instance. CI runners can't use Chrome's sandbox. */
 export const headlessFlags = (profile: string) => [

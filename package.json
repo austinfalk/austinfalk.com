@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -16,7 +16,7 @@
     "check:install": "bun scripts/check-install-policy.ts",
     "check:conventions": "bun scripts/check-conventions.ts",
     "check:dist": "bun scripts/check-dist.ts",
-    "check:browser": "bun scripts/check-browser.ts",
+    "check:browser": "bun test scripts/browser.test.ts && bun scripts/check-browser.ts",
     "verify": "bun run check:install && bun run check:public && bun run check:conventions && bun run format:check && bun run check && bun run build && bun run check:dist && bun run test:redirects && bun run check:browser",
     "shot": "bun scripts/screenshot.ts",
     "og": "bun scripts/og-card.ts",
@@ -39,7 +39,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "1.5.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "prettier": "^3.10.3",
@@ -58,7 +58,7 @@
   ],
   "overrides": {
     "miniflare": {
-      "ws": "^8.23.1"
+      "ws": "^8.23.4"
     },
     "css-select": "7.0.0",
     "css-what": "8.1.0"

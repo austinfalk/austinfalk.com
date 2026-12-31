@@ -13,11 +13,13 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const problems: string[] = [];
 
-const bunfig = readFileSync('bunfig.toml', 'utf8');
-if (!/^minimumReleaseAge\s*=\s*\d+/m.test(bunfig)) {
-  problems.push('bunfig.toml has no minimumReleaseAge');
+const { install } = Bun.TOML.parse(readFileSync('bunfig.toml', 'utf8')) as {
+  install?: Record<string, unknown>;
+};
+if (install?.minimumReleaseAge !== 3 * 24 * 60 * 60) {
+  problems.push('bunfig.toml must set install.minimumReleaseAge to 259200 (three days)');
 }
-if (/^minimumReleaseAgeExcludes/m.test(bunfig)) {
+if (install && Object.hasOwn(install, 'minimumReleaseAgeExcludes')) {
   problems.push('bunfig.toml commits minimumReleaseAgeExcludes');
 }
 
@@ -35,8 +37,11 @@ for (const lockfile of ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'npm
   if (existsSync(lockfile))
     problems.push(`${lockfile} exists; this project installs with Bun only`);
 
-// `astro check` doesn't support TypeScript 7 yet.
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+if (pkg.packageManager !== `bun@${Bun.version}`)
+  problems.push(`Running Bun ${Bun.version}; use the Bun version pinned in package.json`);
+
+// `astro check` doesn't support TypeScript 7 yet.
 const ts: string = pkg.devDependencies?.typescript ?? '';
 if (!/^[\^~]?6\./.test(ts))
   problems.push(`typescript is "${ts}"; stay on 6 until astro check supports 7`);
