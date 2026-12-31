@@ -6,7 +6,7 @@
  *   redirects, #anchors) with no trailing slash, images with size and alt
  * - footer: the profiles in `socials` order, each rel="me" in a new tab, and
  *   the public email
- * - head: canonical and Markdown alternate on real pages, noindex on the 404
+ * - head: the installed Outfit font, canonical and Markdown alternate on real pages, noindex on the 404
  * - structured data: `sameAs` holds every profile and record
  * - home: one <h2> per pursuit, in `order`, deep-linkable at /#<file name>
  * - agent copies: llms.txt and index.md list every profile; robots.txt and
@@ -38,6 +38,7 @@ type Page = {
   h2: { text: string }[];
   ids: Set<string>;
   links: Link[];
+  fonts: string[];
   head: { canonical?: string; alternate?: string; robots?: string };
   images: { src: string; width?: string; height?: string; alt?: string | null }[];
   jsonLd: string[];
@@ -50,6 +51,7 @@ async function parse(file: string): Promise<Page> {
     h2: [],
     ids: new Set(),
     links: [],
+    fonts: [],
     head: {},
     images: [],
     jsonLd: [],
@@ -89,6 +91,9 @@ async function parse(file: string): Promise<Page> {
     })
     .on('link[rel=canonical]', {
       element: (e) => void (page.head.canonical = e.getAttribute('href')!),
+    })
+    .on('link[rel=preload][as=font]', {
+      element: (e) => void page.fonts.push(e.getAttribute('href') ?? ''),
     })
     .on('link[rel=alternate][type="text/markdown"]', {
       element: (e) => void (page.head.alternate = e.getAttribute('href')!),
@@ -136,9 +141,21 @@ const redirectSources = read('_redirects')
   .filter((line) => line.trim() && !line.trimStart().startsWith('#'))
   .map((line) => line.trim().split(/\s+/)[0]);
 
+const outfit = readFileSync(
+  new URL(import.meta.resolve('@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2')),
+);
+
 // Every page.
 for (const [file, page] of pages) {
   if (page.h1 !== 1) fail(file, `${page.h1} <h1> elements; each page has exactly one`);
+  const [font] = page.fonts;
+  if (
+    page.fonts.length !== 1 ||
+    !/^\/_astro\/fonts\/[\w.-]+\.woff2$/.test(font) ||
+    !existsSync(dist + font) ||
+    !readFileSync(dist + font).equals(outfit)
+  )
+    fail(file, 'preload the local Outfit Latin font from the installed package');
 
   for (const { src, width, height, alt } of page.images) {
     if (!width || !height) fail(file, `<img ${src}> has no width/height`);

@@ -1,6 +1,4 @@
-# Weekly dependency updates, grouped so each ecosystem is one pull request.
-# Each PR runs CI and gets its own Cloudflare Preview URL. Releases wait out a
-# cooldown first: most malicious versions are pulled within days.
+# Review typeface changes separately in the Cloudflare preview.
 version: 2
 updates:
   - package-ecosystem: bun
@@ -10,6 +8,8 @@ updates:
     cooldown:
       default-days: 5
     groups:
+      fonts:
+        patterns: ['@fontsource-variable/*']
       dependencies:
         patterns: ['*']
     ignore:
