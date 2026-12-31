@@ -9,8 +9,7 @@
  *
  *   bun run build && bun run check:browser
  *
- * Finds the browser with browser-path.ts. Without one it
- * skips locally and fails in CI.
+ * Requires a Chromium-based browser. Set CHROME_PATH to select one.
  */
 
 import { existsSync } from 'node:fs';
@@ -19,9 +18,8 @@ import { browserPath } from './browser-path';
 import { freePort } from './free-port';
 
 if (!browserPath) {
-  const msg = 'no Chromium found; set CHROME_PATH to a Chromium-based browser';
-  console.log(process.env.CI ? `FAIL ${msg}` : `SKIP ${msg}`);
-  process.exit(process.env.CI ? 1 : 0);
+  console.error('FAIL no Chromium found; set CHROME_PATH to a Chromium-based browser');
+  process.exit(1);
 }
 if (!existsSync('dist/index.html')) {
   console.log('FAIL dist/ has no build; run `bun run build` first');

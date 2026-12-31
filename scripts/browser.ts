@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-import { EventEmitter, once } from 'node:events';
+import { EventEmitter, on, once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -112,6 +112,8 @@ async function attachPage(ws: WebSocket, startup: AbortSignal) {
     ws.send(JSON.stringify({ id, method, params, sessionId }));
     const [reply] = await replyEvent;
     if (reply.error) throw new Error(reply.error.message);
+    const exception = reply.result?.exceptionDetails;
+    if (exception) throw new Error(exception.exception?.description ?? exception.text);
     return reply.result;
   }
 
@@ -125,12 +127,22 @@ async function attachPage(ws: WebSocket, startup: AbortSignal) {
     } else await Bun.sleep(100);
   }
   await send('Page.enable');
-  async function navigate(url: string) {
-    const loaded = once(messages, 'Page.loadEventFired', {
-      signal: AbortSignal.timeout(15_000),
-    }).catch(() => {});
-    await send('Page.navigate', { url });
-    await loaded;
+  await send('Page.setLifecycleEventsEnabled', { enabled: true });
+  async function navigate(url: string, timeout = 15_000) {
+    const deadline = AbortSignal.timeout(timeout);
+    const signal = AbortSignal.any([deadline, closed.signal]);
+    await using events = on(messages, 'Page.lifecycleEvent', { signal });
+    try {
+      const { loaderId, errorText } = await send('Page.navigate', { url }, deadline);
+      if (errorText) throw new Error(`Failed to navigate to ${url}: ${errorText}`);
+      if (!loaderId) return; // Same-document navigation has no new load event.
+      for await (const [{ params }] of events) {
+        if (params.loaderId === loaderId && params.name === 'load') return;
+      }
+    } catch (error) {
+      if (deadline.aborted) throw new Error(`Navigation timed out for ${url}`, { cause: error });
+      throw error;
+    }
   }
   return { send, navigate };
 }

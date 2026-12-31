@@ -8,8 +8,11 @@ Astro renders shadcn/ui and Tailwind CSS v4 to static HTML and CSS at build
 time. The pages work without JavaScript. Cloudflare Workers serves the static
 assets and can add the Web Analytics script when delivering a page.
 
+Use Bun 1.5.0 and Node 26. Browser checks require a Chromium-based browser.
+Set `CHROME_PATH` to its executable if it isn't detected automatically.
+
 ```sh
-bun install
+bun install --frozen-lockfile
 bun run dev             # http://localhost:4321
 bun run preview         # production-like: build + wrangler dev (redirects, headers)
 bun run check           # type-check
