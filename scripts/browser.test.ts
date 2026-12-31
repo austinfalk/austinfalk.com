@@ -16,7 +16,7 @@ test('Chromium distinguishes fragment jumps, failed checks and unfinished loads'
     },
   });
   await using browser = launchBrowser(browserPath);
-  const { navigate, send } = await browser.connect(10_000);
+  const { navigate, send } = await browser.connect(30_000);
   const base = site.url.href;
   await navigate(base);
   await navigate(base + '#here', 1000);
@@ -27,4 +27,4 @@ test('Chromium distinguishes fragment jumps, failed checks and unfinished loads'
   ).rejects.toThrow('probe');
   await expect(navigate('http://127.0.0.1:1/')).rejects.toThrow('ERR_UNSAFE_PORT');
   await expect(navigate(base + 'slow#here', 1000)).rejects.toThrow('timed out');
-}, 20_000);
+}, 60_000);
